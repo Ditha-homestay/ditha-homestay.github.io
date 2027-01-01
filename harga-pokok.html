@@ -1,0 +1,23 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Isi harga pokok - Kasir Ditha</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;max-width:480px;margin:auto;padding:16px}input,button{width:100%;box-sizing:border-box;font:inherit;padding:11px;margin:4px 0 10px;border-radius:8px;border:1px solid #bbb}button{background:#00802b;color:#fff;border:0}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;padding:5px;text-align:left}</style></head><body>
+<h3>Isi harga pokok Kasir Ditha</h3>
+<p>Alat milik sendiri, hanya mengubah harga pokok. Kata sandi dikirim ke Firebase (Google) dan tidak disimpan.</p>
+<p id="nojs" style="color:#b00"><b>Tombol belum aktif.</b> Buka halaman ini lewat Chrome dari alamat web, bukan dari file.</p><form id="f" method="post">Email kasir<input name="email" type="email" required>Kata sandi<input name="pw" type="password" required><button id="go" disabled>Masuk dan lihat dulu</button></form>
+<div id="out"></div>
+<script>
+const KEY='AIzaSyCuSgpbZgSs2L6ZR2LILADM-MvCmOk6zTA',DB='https://ditha-coffee-shop-default-rtdb.asia-southeast1.firebasedatabase.app/ditha/produk.json?auth=';
+const HPP={'Americano Hot':5250,'Americano Ice':5310,'Americano single shot':5250,'Americano Double shoot':10250,'Espresso Single Shot':5200,'Espresso Double Shot':10200,'Cafe Latte':8200,'Cappucino hot/ice':8200,'Sanger':6250,'Matcha':7260,'Taro':7260,'Red Velvet':7260,'Chocolate':3560,'Milo':6200,'Sweet Tea Hot':1350,'Sweet Tea Ice':1410,'Nasi putih':5000};
+const norm=s=>String(s||'').trim().toLowerCase(),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const out=document.getElementById('out'),map=Object.fromEntries(Object.entries(HPP).map(([n,v])=>[norm(n),v]));
+document.getElementById('nojs').hidden=true;document.getElementById('go').disabled=false;
+document.getElementById('f').onsubmit=async e=>{e.preventDefault();const f=e.target.elements;out.textContent='Memuat…';
+try{const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:f.email.value.trim(),password:f.pw.value,returnSecureToken:true})});
+const j=await r.json();if(!r.ok)throw new Error('Gagal masuk. Cek email dan kata sandi.');f.pw.value='';
+const g=await fetch(DB+j.idToken);if(!g.ok)throw new Error('Data tidak bisa dibaca ('+g.status+').');
+const P=await g.json()||{},L=Object.entries(P).filter(([,p])=>p&&norm(p.nama) in map).map(([id,p])=>({id,nama:p.nama,lama:p.modal||0,baru:map[norm(p.nama)]}));
+const ada=new Set(L.map(x=>norm(x.nama))),hilang=Object.keys(HPP).filter(n=>!ada.has(norm(n)));
+out.innerHTML=(hilang.length?'<p>Tidak ditemukan: '+esc(hilang.join(', '))+'</p>':'')+'<table><tr><th>Menu<th>Lama<th>Baru</tr>'+L.map(x=>'<tr><td>'+esc(x.nama)+'<td>'+Number(x.lama).toLocaleString('id-ID')+'<td>'+x.baru.toLocaleString('id-ID')+'</tr>').join('')+'</table><button id="ok">Simpan '+L.length+' harga pokok</button>';
+document.getElementById('ok').onclick=async ev=>{ev.target.disabled=true;const body=Object.fromEntries(L.map(x=>[x.id+'/modal',x.baru]));
+try{const s=await fetch(DB+j.idToken,{method:'PATCH',body:JSON.stringify(body)});if(!s.ok)throw 0;out.innerHTML='<p><b>Tersimpan.</b> Buka aplikasi kasir untuk mengecek.</p>'}catch(x){ev.target.disabled=false;ev.target.textContent='Gagal menyimpan, coba lagi'}};
+}catch(x){out.textContent=x.message}};
+</script></body></html>
